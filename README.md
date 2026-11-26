@@ -35,8 +35,10 @@ Payment Agent polls dueMandateIds(now) every POLL_SECONDS
 
 | Contract | Address | Notes |
 |---|---|---|
-| MockUSDC (mpUSDC, 6 dec) | _TBD — deploy after faucet_ | Mintable test stablecoin |
-| MandateVault | _TBD — deploy after faucet_ | Escrow + sessions + due execution |
+| MockUSDC (mpUSDC, 6 dec) | [0x1F0a5b061A9efFF3d27bCEfCe16E5F890b73f6A9](https://testnet-explorer.hskchain.net/address/0x1F0a5b061A9efFF3d27bCEfCe16E5F890b73f6A9) | Mintable test stablecoin; deploy tx [0x119822d8…](https://testnet-explorer.hskchain.net/tx/0x119822d83ce6a2d67f2180421d17942f168ddf82746be99a10137dff53511faa) |
+| MandateVault | [0x46Bcf7E15420B3D3336B8a2257708d0953817CF6](https://testnet-explorer.hskchain.net/address/0x46Bcf7E15420B3D3336B8a2257708d0953817CF6) | Escrow + sessions + due execution; deploy tx [0x4ce78dbe…](https://testnet-explorer.hskchain.net/tx/0x4ce78dbeb3bfe94a375fc70d0a68eab25b6185d262f80e6e4ed4ab7732840dff) |
+
+Deployed 27 Nov 2026 ~02:13 WITA (faucet drip was 0.1 HSK, not 1 — verified on-chain). Testnet E2E verified (see `E2E.md`): mandate #0 (25 mpUSDC × 2, every 15s) paid twice by the agent — tx `0xfa53e7ad…` (block 36265141) and `0x5b1d3a4e…` (block 36265162); vault 100 → 50 mpUSDC, payee 0 → 50 mpUSDC, mandate completed (`paymentsLeft: 0`, `active: false`).
 
 Local anvil E2E addresses are in `E2E.md` (ephemeral — anvil restarts).
 
@@ -83,17 +85,21 @@ node setup-demo.js       # mandate every 15s, 4 payments (demo)
 node index.js --once     # pays what is due; repeat as mandates fall due
 ```
 
-Testnet (chain 133) — deploy once the deployer wallet is funded:
+Testnet (chain 133) — DEPLOYED 27 Nov 2026 ~02:13 WITA:
 
 ```bash
 PRIVATE_KEY=<agent-ops-key> forge script script/Deploy.s.sol \
   --rpc-url hsk_testnet --broadcast
 # then fill agent/.env with the deployed addresses and run the agent
+cd agent && node setup-demo.js   # mint, deposit, mandate, session
+node index.js --once             # pays what is due; repeat as mandates fall due
 ```
 
 The deployer needs testnet HSK from the official faucet
 (https://faucet.hsk.xyz → https://faucet.hskchain.net/faucet). The faucet
-requires a reCAPTCHA solve, so the claim is a browser step.
+requires a reCAPTCHA solve, so the claim is a browser step. **Note: the
+faucet drip is 0.1 HSK, not 1 HSK** (verified on-chain, tx
+`0xb502794066b312e7dc9ebce0c13615259612021bb03eb9656a159a233a02b89c`).
 
 ## HSP status (honest)
 

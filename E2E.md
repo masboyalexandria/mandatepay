@@ -45,3 +45,49 @@ Agent run (poll, both mandates due):
 4. Anvil block timestamps only advance when blocks are mined (on tx).
    Polling with `eth_call` sees a frozen timestamp; the E2E mines a dummy
    tx to advance time before polling.
+
+---
+
+# MandatePay — testnet E2E evidence (HSK testnet, chain 133)
+
+Run 27 Nov 2026 ~02:13–02:17 WITA. Faucet drip verified on-chain: **0.1 HSK**
+(not 1 HSK as the faucet button implies), tx
+`0xb502794066b312e7dc9ebce0c13615259612021bb03eb9656a159a233a02b89c`
+(from `0x126a6bac…`, block 36265023). Deployer wallet
+`0x723C179BF1359e484ACf6E624837673cBa37F247`, balance after deploy ≈ 0.098 HSK.
+
+## Deploy (forge script)
+
+- MockUSDC: `0x1F0a5b061A9efFF3d27bCEfCe16E5F890b73f6A9` — tx
+  `0x119822d83ce6a2d67f2180421d17942f168ddf82746be99a10137dff53511faa`
+  (block 36265075, gas 489,713 @ 1 gwei, cost 0.00049 HSK)
+- MandateVault: `0x46Bcf7E15420B3D3336B8a2257708d0953817CF6` — tx
+  `0x4ce78dbeb3bfe94a375fc70d0a68eab25b6185d262f80e6e4ed4ab7732840dff`
+  (block 36265075, gas 1,400,267 @ 1 gwei, cost 0.0014 HSK)
+- Both contracts verified live via `eth_getCode` (MockUSDC 1,779 bytes;
+  MandateVault 6,223 bytes). Broadcast artifact:
+  `broadcast/Deploy.s.sol/133/run-latest.json`.
+
+## Demo flow (agent/setup-demo.js + agent/index.js --once)
+
+Setup: minted 100 mpUSDC, deposited 100 mpUSDC, created mandate #0
+(25 mpUSDC × 2 payments, every 15s), session for the executor key
+(perPayment 25, budget 50, expiry +1 day). Payer = executor = payee =
+deployer wallet (demo default).
+
+- Payment 1 — agent run at block time 1795716932: `Mandate #0 paid
+  on-chain` — tx
+  `0xfa53e7adbe8fefb7c57afaf15ebbb29fde0712aaab09694708055e47883a104e`,
+  block 36265141, gas 80,255, status 1, 25,000,000 mpUSDC.
+  Verified on-chain after: vault 75,000,000 mpUSDC; payee 25,000,000
+  mpUSDC; mandate `paymentsLeft: 1`, `active: true`.
+- Payment 2 — agent run at block time 1795716976: `Mandate #0 paid
+  on-chain` — tx
+  `0x5b1d3a4eae8a8a177158f216e9387537e14b1a9ab101b5168bcfe19411d44710`,
+  block 36265162, gas 56,585, status 1, 25,000,000 mpUSDC.
+  Verified on-chain after: vault 50,000,000 mpUSDC; payee 50,000,000
+  mpUSDC; mandate `paymentsLeft: 0`, `active: false` — mandate complete.
+- Both runs logged `Mandate #0: HSP mandate signed` (EIP-712,
+  termsHash `0x2c369caf…`) followed by `no HSP Gateway configured —
+  on-chain fallback`.
+- Explorer: https://testnet-explorer.hskchain.net/address/0x46Bcf7E15420B3D3336B8a2257708d0953817CF6
