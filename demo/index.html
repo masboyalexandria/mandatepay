@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>MandatePay — Recurring A2A Payment Mandates on HSK Chain</title>
+<style>
+  body { font-family: system-ui, -apple-system, sans-serif; background: #0b1026; color: #e8eaf6; margin: 0; padding: 24px; }
+  h1 { color: #ffb454; margin: 0 0 4px; }
+  h2 { color: #2dd4bf; margin-top: 28px; }
+  p.sub { color: #9aa3c7; margin-top: 0; }
+  .card { background: #151b3d; border: 1px solid #2a3261; border-radius: 12px; padding: 16px; margin: 12px 0; }
+  label { display: block; margin: 8px 0 2px; color: #9aa3c7; font-size: 13px; }
+  input, select { width: 100%; box-sizing: border-box; padding: 8px; border-radius: 8px; border: 1px solid #2a3261; background: #0b1026; color: #e8eaf6; }
+  button { background: #2dd4bf; color: #06251f; border: 0; border-radius: 8px; padding: 10px 16px; font-weight: 700; cursor: pointer; margin-top: 10px; }
+  button.secondary { background: #ffb454; }
+  button.danger { background: #f87171; color: #3f0d0d; }
+  button:disabled { opacity: .5; cursor: default; }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  th, td { text-align: left; padding: 8px; border-bottom: 1px solid #2a3261; }
+  .mono { font-family: ui-monospace, monospace; font-size: 12px; word-break: break-all; }
+  #log { white-space: pre-wrap; font-family: ui-monospace, monospace; font-size: 12px; background: #070a1a; border-radius: 8px; padding: 12px; min-height: 80px; }
+  .pill { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 12px; background: #1e2a5e; }
+  .pill.due { background: #ffb454; color: #3a2503; }
+  .pill.done { background: #2dd4bf; color: #06251f; }
+</style>
+</head>
+<body>
+<h1>MandatePay</h1>
+<p class="sub">Recurring agent-to-agent payment mandates on HSK Chain &mdash; Track 2: Agent Payments &amp; A2A Settlement. Payer escrows the full total; the Payment Agent executes each due payment within session caps (per-payment cap, budget cap, expiry, instant revoke). Settlement: HSP Gateway when reachable, direct on-chain fallback otherwise.</p>
+
+<div class="card">
+  <h2 style="margin-top:0">1. Connect</h2>
+  <label>Vault address</label>
+  <input id="vaultAddr" value="" placeholder="0x... MandateVault (HSK testnet 133)" />
+  <label>Token address (mpUSDC)</label>
+  <input id="tokenAddr" value="" placeholder="0x... MockUSDC" />
+  <button id="connectBtn">Connect wallet</button>
+  <span id="connStatus" class="pill">not connected</span>
+  <div class="mono" id="acctLine"></div>
+</div>
+
+<div class="card">
+  <h2 style="margin-top:0">2. Fund &amp; create a mandate</h2>
+  <label>Deposit mpUSDC into the vault (6 decimals, e.g. 200 = 200.000000)</label>
+  <input id="depositAmt" type="number" value="200" min="0" step="any" />
+  <button id="depositBtn" class="secondary" disabled>Deposit</button>
+  <label>Payee agent address</label>
+  <input id="payee" placeholder="0x... receiving agent" />
+  <label>Amount per payment (mpUSDC)</label>
+  <input id="payAmount" type="number" value="25" min="0" step="any" />
+  <label>Interval (seconds between payments)</label>
+  <input id="intervalSec" type="number" value="3600" min="1" step="1" />
+  <label>Number of payments</label>
+  <input id="payments" type="number" value="4" min="1" step="1" />
+  <label>Expiry (unix seconds, 0 = none)</label>
+  <input id="expiry" type="number" value="0" min="0" step="1" />
+  <button id="createBtn" disabled>Create mandate (escrows full total)</button>
+</div>
+
+<div class="card">
+  <h2 style="margin-top:0">3. Mandates</h2>
+  <button id="refreshBtn" class="secondary" disabled>Refresh list</button>
+  <div id="mandateList"><p class="sub">Connect first.</p></div>
+</div>
+
+<div class="card">
+  <h2 style="margin-top:0">4. Payment history (on-chain events)</h2>
+  <button id="historyBtn" class="secondary" disabled>Load history</button>
+  <div id="history"><p class="sub">—</p></div>
+</div>
+
+<div class="card">
+  <h2 style="margin-top:0">Log</h2>
+  <div id="log"></div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/ethers@6.13.5/dist/ethers.umd.min.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

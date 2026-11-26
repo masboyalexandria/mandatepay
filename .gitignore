@@ -1,0 +1,15 @@
+# Secrets — never commit keys or env files
+.env
+*.env
+
+# Build outputs
+out/
+cache/
+broadcast/
+node_modules/
+
+# Foundry deps (restored with `forge install`)
+lib/
+
+# OS
+.DS_Store
