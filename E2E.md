@@ -91,3 +91,76 @@ deployer wallet (demo default).
   termsHash `0x2c369caf…`) followed by `no HSP Gateway configured —
   on-chain fallback`.
 - Explorer: https://testnet-explorer.hskchain.net/address/0x46Bcf7E15420B3D3336B8a2257708d0953817CF6
+
+---
+
+# MandatePay — demo-video run (HSK testnet, chain 133)
+
+Run 28 Nov 2026 ~16:31–16:37 WITA, fresh run for the silent demo video
+(`video/mandatepay-demo.mp4`, 2:24, 1920×1080, no audio). All footage is
+real terminal output + live RPC data; the receipt frame is rendered from
+`cast receipt` / `cast call` output, not a screenshot.
+
+## Stale-session gotcha (found + fixed during this run)
+
+`setup-demo.js` failed at `createSession` with custom error
+`SessionAlreadyActive()` (`0x27a7585d`, confirmed via `cast sig`): the 27 Nov
+session was still flagged `active: true` on-chain even though its
+`expiresAt` had passed, and `createSession` reverts while `active` is true.
+Fix (committed): `setup-demo.js` now revokes an existing active session
+before creating a new one (idempotent setup); new helper
+`agent/refresh-session.js` does the same standalone. Verified live:
+the fixed script printed "Revoked existing active session for executor"
+during the mandate #2 setup.
+
+## Demo flow
+
+Setup: minted 100 mpUSDC, deposited 100 mpUSDC, created mandate #1
+(25 mpUSDC × 2 payments, every 60s), session refreshed for the executor
+key (perPayment 25, budget 50, expiry +1 day). Payer = executor = payee =
+deployer wallet (demo default), `0x723C179BF1359e484ACf6E624837673cBa37F247`.
+
+- Payment 1 — agent run at block time 1795854824: `Mandate #1 paid
+  on-chain` — tx
+  `0x6bade14ec38fde0ca8dd676da07d7b5e7a30551eb09a7ba929e09cf9c59e39b9`,
+  block 36334087, gas 63,167, status 1, 25,000,000 mpUSDC.
+  Verified on-chain after: vault 125,000,000 mpUSDC; payee 75,000,000
+  mpUSDC; mandate `paymentsLeft: 1`, `active: true`. Receipt logs:
+  ERC-20 Transfer (vault → payee, 25,000,000) + PaymentExecuted
+  (mandate #1, paymentsLeft 1).
+- Payment 2 — agent run at block time 1795854906: `Mandate #1 paid
+  on-chain` — tx
+  `0xa4d5202590dd8def7e1d31f4510508fecbb9e178a9b786ccdf0ffe5488f7f3d5`,
+  block 36334128, gas 56,597, status 1, 25,000,000 mpUSDC.
+  Verified on-chain after: mandate `paymentsLeft: 0`, `active: false` —
+  mandate complete. Receipt logs: Transfer + PaymentExecuted
+  (mandate #1, paymentsLeft 0).
+- Cancel demo — mandate #2 (25 mpUSDC × 4, every 60s) created, then
+  cancelled before any payment (`agent/cancel-demo.js`): tx
+  `0xae4009c8ddd2fb9799cbbef1b0868b4c6d3d54f83447a430ebffee727a3fca12`,
+  block 36334158, gas 34,163, status 1. Before: paymentsLeft 4,
+  active true, payer free vault balance 200,000,000, vault total
+  300,000,000. After: paymentsLeft 0, active false, payer free vault
+  balance 300,000,000 — **100,000,000 mpUSDC refunded instantly**.
+  MandateCancelled log confirms the 100,000,000 refund.
+- Final state (block 36334164): mandateCount 3; mandate #1 complete
+  (0/2, inactive); mandate #2 cancelled (0/4, inactive); vault
+  300,000,000 mpUSDC; payee (ops wallet) 100,000,000 mpUSDC
+  (= 50 from mandate #0 + 50 from mandate #1); ops HSK ≈ 0.0965
+  (gas for the whole video run ≈ 0.001 HSK).
+- Both agent runs logged `Mandate #1: HSP mandate signed` (EIP-712,
+  termsHash `0xa596c0b6…`) followed by `no HSP Gateway configured —
+  on-chain fallback`.
+- `forge test` re-run 28 Nov: **44/44 passed**.
+
+## Demo honesty notes
+
+- No browser/MetaMask footage: no live browser was available to the
+  video builder, so the demo UI (`demo/`) is shown only as a repo
+  reference on the closing card; all video frames are real terminal
+  output or live RPC data. Nothing is presented as HSK testnet that
+  isn't (no anvil footage used).
+- Demo default payer = executor = payee (single ops wallet), so the
+  on-chain payments execute via the payer path; the executor-session
+  cap path (perPaymentCap/budgetCap/expiry/revoke) is covered by the
+  44 forge tests, not by these live transactions.

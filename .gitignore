@@ -13,3 +13,6 @@ lib/
 
 # OS
 .DS_Store
+
+# Demo video build (frames, mp4, work logs) — not part of the project
+video/

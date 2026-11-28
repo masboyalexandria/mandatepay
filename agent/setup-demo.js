@@ -20,6 +20,7 @@ const VAULT_WRITE_ABI = [
   "function deposit(uint256 amount)",
   "function createMandate(address payee_, uint256 amount_, uint256 intervalSeconds_, uint256 payments_, uint64 expiresAt_) returns (uint256)",
   "function createSession(address agent, uint256 perPaymentCap, uint256 budgetCap, uint64 expiresAt)",
+  "function revokeSession(address agent)",
 ];
 
 async function main() {
@@ -61,6 +62,16 @@ async function main() {
   tx = await vault.createMandate(payee, amount, intervalSeconds, payments, 0);
   await tx.wait();
   console.log(`Mandate #${mandateId} created: ${amount} x ${payments} every ${intervalSeconds}s`);
+
+  // Idempotency (found 28 Nov 2026): createSession reverts with
+  // SessionAlreadyActive while an earlier session is still flagged active,
+  // even after its expiresAt passed. Revoke a stale active session first.
+  const existing = await vault.getSession(payerAddress, executorAddress);
+  if (existing.active) {
+    tx = await vault.revokeSession(executorAddress);
+    await tx.wait();
+    console.log(`Revoked existing active session for executor (stale from earlier run)`);
+  }
 
   const expiry = Math.floor(Date.now() / 1000) + Number(process.env.SESSION_EXPIRY_SECONDS || 86400);
   tx = await vault.createSession(executorAddress, amount, total, expiry);
